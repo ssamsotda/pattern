@@ -445,7 +445,8 @@ async function makePic(){await ready();const L=lastWin,W=1080,H=Math.round(1080*
   c.fillStyle='#9fb0e0';c.font='26px '+F;c.fillText('쌤솟다 · 규칙대로 선물 포장하기',W/2,H-36);
   return cv;}
 const NKEY='ssamsotda-xmas-name';
-const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// 아이폰·아이패드만 true (갤럭시 탭의 'PC 버전 보기'는 맥처럼 보여도 userAgentData가 있어서 걸러짐)
+const isIOS=(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&!navigator.userAgentData&&!/Android/i.test(navigator.userAgent);
 let picURL='',rt=0;
 let picFile=null;
 async function redraw(){if(!lastWin)return;lastWin.name=$('nmIn').value;const cv=await makePic();picURL=cv.toDataURL('image/png');$('svImg').src=picURL;
