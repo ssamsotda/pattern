@@ -122,7 +122,7 @@ h1 b{color:var(--gold);font-weight:400}
 @media (orientation:landscape) and (min-width:900px){
  .wrap{max-width:1180px;padding-top:10px;padding-bottom:16px}
  .bar{margin:8px 0 6px}
- .grid{max-width:none!important;width:min(100%,calc(var(--cols)*min(92px,(100vh - 450px)/var(--rows,2))))}
+ .grid{max-width:none!important;width:min(100%,calc(var(--cols)*min(92px,max(52px,(100vh - 430px)/var(--rows,2)))))}
  .pal-t{margin:12px 0 6px}
  .stk{width:clamp(48px,calc((100vw - 240px)/13),74px)}
  .acts{margin-top:14px}
@@ -449,20 +449,26 @@ const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform===
 let picURL='',rt=0;
 let picFile=null;
 async function redraw(){if(!lastWin)return;lastWin.name=$('nmIn').value;const cv=await makePic();picURL=cv.toDataURL('image/png');$('svImg').src=picURL;
-  picFile=null;cv.toBlob(b=>{if(b)picFile=new File([b],(($('nmIn').value||'나').trim())+'의-크리스마스-선물상자.png',{type:'image/png'});},'image/png');}
+  picFile=null;}
 const canShareFile=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'a.png',{type:'image/png'})]}))}catch(e){return false}};
 $('nmIn').addEventListener('input',()=>{try{localStorage.setItem(NKEY,$('nmIn').value)}catch(e){}clearTimeout(rt);rt=setTimeout(redraw,250);});
 $('save').onclick=async()=>{if(!lastWin)return;try{$('nmIn').value=localStorage.getItem(NKEY)||''}catch(e){}
   const share=canShareFile();
   $('svDown').textContent=share?'📷 사진첩에 저장':'💾 저장하기';
-  $('svTip').innerHTML=share?'이름을 쓰고 <b>📷 사진첩에 저장</b>을 누른 뒤, <b>"이미지 저장"</b>을 골라요.':'이름을 쓰고 <b>💾 저장하기</b>를 눌러요. (그림을 길게 누르거나 오른쪽 클릭해도 저장돼요)';
+  $('svTip').innerHTML=share?'이름을 쓰고 <b>📷 사진첩에 저장</b> → <b>"이미지 저장"</b>을 골라요.<br>(안 되면 그림을 꾹 길게 눌러 "사진에 저장")':'이름을 쓰고 <b>💾 저장하기</b>를 눌러요. (그림을 길게 누르거나 오른쪽 클릭해도 저장돼요)';
   $('svDown').style.display='';
   $('sv').classList.add('show');await redraw();};
 function downloadPic(){const n=($('nmIn').value||'나').trim();
   try{const a=document.createElement('a');a.href=picURL;a.download=n+'의-크리스마스-선물상자.png';document.body.appendChild(a);a.click();a.remove();}catch(e){}}
+// 버튼을 누르는 순간 바로 파일을 만들어(기다림 없이) 공유 창을 엶 — 아이폰은 기다리면 공유가 막힘
+function urlToFile(u){const [h,d]=u.split(','),bin=atob(d),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  return new File([arr],'christmas-gift-box.png',{type:'image/png'});}
+function saveFail(){$('svTip').innerHTML='저장이 안 되면 <b>그림을 꾹 길게 눌러</b> <b>"사진에 저장"</b>(또는 "이미지 저장")을 눌러요.';$('svTip').style.color='#ffe08a';}
 $('svDown').onclick=()=>{if(!picURL)return;
-  if(picFile&&canShareFile()){navigator.share({files:[picFile],title:'나의 크리스마스 선물 상자'}).catch(err=>{if(err&&err.name!=='AbortError')downloadPic();});}
-  else downloadPic();};
+  if(canShareFile()){let f;try{f=urlToFile(picURL);}catch(e){saveFail();return;}
+    // 제목·글을 함께 보내면 아이폰에서 '이미지 저장' 메뉴가 사라져서 그림만 보냄
+    navigator.share({files:[f]}).catch(err=>{if(!err||err.name!=='AbortError')saveFail();});}
+  else{downloadPic();if(isIOS)saveFail();}};
 $('svClose').onclick=()=>$('sv').classList.remove('show');
 function confetti(){const ov=$('ov'),it=['snowflake','star','candy','bell','gift','star'].map(k=>`<img src="${IMG[k]}" alt="">`);
   for(let i=0;i<50;i++){const c=document.createElement('div');c.className='conf';c.innerHTML=it[i%it.length];
