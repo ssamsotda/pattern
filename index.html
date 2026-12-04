@@ -453,19 +453,21 @@ async function redraw(){if(!lastWin)return;lastWin.name=$('nmIn').value;const cv
 const canShareFile=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'a.png',{type:'image/png'})]}))}catch(e){return false}};
 $('nmIn').addEventListener('input',()=>{try{localStorage.setItem(NKEY,$('nmIn').value)}catch(e){}clearTimeout(rt);rt=setTimeout(redraw,250);});
 $('save').onclick=async()=>{if(!lastWin)return;try{$('nmIn').value=localStorage.getItem(NKEY)||''}catch(e){}
-  const share=canShareFile();
-  $('svDown').textContent=share?'📷 사진첩에 저장':'💾 저장하기';
-  $('svTip').innerHTML=share?'이름을 쓰고 <b>📷 사진첩에 저장</b> → <b>"이미지 저장"</b>을 골라요.<br>(안 되면 그림을 꾹 길게 눌러 "사진에 저장")':'이름을 쓰고 <b>💾 저장하기</b>를 눌러요. (그림을 길게 누르거나 오른쪽 클릭해도 저장돼요)';
+  const share=isIOS&&canShareFile();$('svTip').style.color='';
+  $('svDown').textContent=share?'📷 사진첩에 저장':'📷 갤러리에 저장';
+  $('svTip').innerHTML=share?'이름을 쓰고 <b>📷 사진첩에 저장</b> → <b>"이미지 저장"</b>을 골라요.<br>(안 되면 그림을 꾹 길게 눌러 "사진에 저장")'
+    :'이름을 쓰고 <b>📷 갤러리에 저장</b>을 눌러요.<br>저장한 그림은 <b>갤러리 → Download(다운로드)</b> 앨범에 있어요.';
   $('svDown').style.display='';
   $('sv').classList.add('show');await redraw();};
-function downloadPic(){const n=($('nmIn').value||'나').trim();
-  try{const a=document.createElement('a');a.href=picURL;a.download=n+'의-크리스마스-선물상자.png';document.body.appendChild(a);a.click();a.remove();}catch(e){}}
+function downloadPic(){try{const f=urlToFile(picURL),u=URL.createObjectURL(f),a=document.createElement('a');
+  a.href=u;a.download='christmas-gift-box-'+Date.now()+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  $('svTip').innerHTML='✅ 저장했어요! <b>갤러리 → Download(다운로드)</b> 앨범을 열어 보세요.';$('svTip').style.color='#7be0a0';}catch(e){saveFail();}}
 // 버튼을 누르는 순간 바로 파일을 만들어(기다림 없이) 공유 창을 엶 — 아이폰은 기다리면 공유가 막힘
 function urlToFile(u){const [h,d]=u.split(','),bin=atob(d),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
   return new File([arr],'christmas-gift-box.png',{type:'image/png'});}
 function saveFail(){$('svTip').innerHTML='저장이 안 되면 <b>그림을 꾹 길게 눌러</b> <b>"사진에 저장"</b>(또는 "이미지 저장")을 눌러요.';$('svTip').style.color='#ffe08a';}
 $('svDown').onclick=()=>{if(!picURL)return;
-  if(canShareFile()){let f;try{f=urlToFile(picURL);}catch(e){saveFail();return;}
+  if(isIOS&&canShareFile()){let f;try{f=urlToFile(picURL);}catch(e){saveFail();return;}
     // 제목·글을 함께 보내면 아이폰에서 '이미지 저장' 메뉴가 사라져서 그림만 보냄
     navigator.share({files:[f]}).catch(err=>{if(!err||err.name!=='AbortError')saveFail();});}
   else{downloadPic();if(isIOS)saveFail();}};
